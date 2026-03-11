@@ -1,0 +1,267 @@
+index.js
+
+src/index.js
+
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import { NotificationProvider } from "./context/NotificationContext";
+import "./App.css";
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+
+root.render(
+  <NotificationProvider>
+    <App />
+  </NotificationProvider>
+);
+4️⃣ App.js
+
+src/App.js
+
+import React from "react";
+import Navbar from "./components/Navbar";
+
+function App() {
+  return (
+    <div>
+      <Navbar />
+
+      <div className="container">
+        <h1>User Notification Dashboard</h1>
+        <p>Click the bell icon to view notifications.</p>
+      </div>
+
+    </div>
+  );
+}
+
+export default App;
+5️⃣ Notification Context (State Management)
+
+src/context/NotificationContext.js
+
+import React, { createContext, useState, useEffect } from "react";
+
+export const NotificationContext = createContext();
+
+export const NotificationProvider = ({ children }) => {
+
+  const [notifications, setNotifications] = useState(() => {
+    const saved = localStorage.getItem("notifications");
+    return saved
+      ? JSON.parse(saved)
+      : [
+          { id: 1, message: "Welcome to the notification system", read: false },
+          { id: 2, message: "Your profile was updated", read: false },
+          { id: 3, message: "New system alert available", read: true }
+        ];
+  });
+
+  useEffect(() => {
+    localStorage.setItem("notifications", JSON.stringify(notifications));
+  }, [notifications]);
+
+  const markAsRead = (id) => {
+    setNotifications(
+      notifications.map((n) =>
+        n.id === id ? { ...n, read: true } : n
+      )
+    );
+  };
+
+  const markAsUnread = (id) => {
+    setNotifications(
+      notifications.map((n) =>
+        n.id === id ? { ...n, read: false } : n
+      )
+    );
+  };
+
+  const addNotification = (message) => {
+    const newNotification = {
+      id: Date.now(),
+      message,
+      read: false
+    };
+    setNotifications([newNotification, ...notifications]);
+  };
+
+  return (
+    <NotificationContext.Provider
+      value={{
+        notifications,
+        markAsRead,
+        markAsUnread,
+        addNotification
+      }}
+    >
+      {children}
+    </NotificationContext.Provider>
+  );
+};
+6️⃣ Navbar
+
+src/components/Navbar.js
+
+import React from "react";
+import NotificationBell from "./NotificationBell";
+
+const Navbar = () => {
+  return (
+    <div className="navbar">
+      <h2>Notification System</h2>
+      <NotificationBell />
+    </div>
+  );
+};
+
+export default Navbar;
+7️⃣ Notification Bell
+
+src/components/NotificationBell.js
+
+import React, { useContext, useState } from "react";
+import { NotificationContext } from "../context/NotificationContext";
+import { FaBell } from "react-icons/fa";
+import NotificationList from "./NotificationList";
+
+const NotificationBell = () => {
+
+  const { notifications } = useContext(NotificationContext);
+  const [open, setOpen] = useState(false);
+
+  const unread = notifications.filter(n => !n.read).length;
+
+  return (
+    <div className="bell">
+
+      <div onClick={() => setOpen(!open)} className="icon">
+        <FaBell size={22} />
+        {unread > 0 && <span className="badge">{unread}</span>}
+      </div>
+
+      {open && <NotificationList />}
+
+    </div>
+  );
+};
+
+export default NotificationBell;
+8️⃣ Notification List
+
+src/components/NotificationList.js
+
+import React, { useContext } from "react";
+import { NotificationContext } from "../context/NotificationContext";
+import NotificationItem from "./NotificationItem";
+
+const NotificationList = () => {
+
+  const { notifications } = useContext(NotificationContext);
+
+  return (
+    <div className="notificationBox">
+
+      {notifications.length === 0 && <p>No notifications</p>}
+
+      {notifications.map((n) => (
+        <NotificationItem key={n.id} notification={n} />
+      ))}
+
+    </div>
+  );
+};
+
+export default NotificationList;
+9️⃣ Notification Item
+
+src/components/NotificationItem.js
+
+import React, { useContext } from "react";
+import { NotificationContext } from "../context/NotificationContext";
+
+const NotificationItem = ({ notification }) => {
+
+  const { markAsRead, markAsUnread } = useContext(NotificationContext);
+
+  return (
+    <div className={notification.read ? "item read" : "item unread"}>
+
+      <p>{notification.message}</p>
+
+      {notification.read ? (
+        <button onClick={() => markAsUnread(notification.id)}>
+          Mark Unread
+        </button>
+      ) : (
+        <button onClick={() => markAsRead(notification.id)}>
+          Mark Read
+        </button>
+      )}
+
+    </div>
+  );
+};
+
+export default NotificationItem;
+🔟 CSS
+
+src/App.css
+
+body{
+font-family: Arial;
+background:#f5f5f5;
+margin:0;
+}
+
+.navbar{
+display:flex;
+justify-content:space-between;
+padding:15px 30px;
+background:#222;
+color:white;
+}
+
+.container{
+padding:30px;
+}
+
+.bell{
+position:relative;
+cursor:pointer;
+}
+
+.badge{
+position:absolute;
+top:-6px;
+right:-8px;
+background:red;
+color:white;
+font-size:12px;
+border-radius:50%;
+padding:3px 7px;
+}
+
+.notificationBox{
+position:absolute;
+right:0;
+top:35px;
+width:280px;
+background:white;
+border:1px solid #ddd;
+box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+.item{
+padding:10px;
+border-bottom:1px solid #eee;
+}
+
+.unread{
+background:#e8f3ff;
+}
+
+button{
+margin-top:5px;
+}
